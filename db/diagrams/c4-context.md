@@ -1,30 +1,29 @@
 ```mermaid
-C4Context
-    title C4 Context — ReconX Enterprise Trade Reconciliation Platform
+C4Container
+    title C4 Container — ReconX
 
-    Person(traderUser, "Trader", "Books and amends trades; investigates breaks.")
-    Person(reconAnalyst, "Recon Analyst", "Resolves daily reconciliation breaks.")
-    Person(opsAdmin, "Ops Admin", "Manages users, audits activity.")
-    Person(complianceUser, "Compliance Officer", "Reads audit log + reports only.")
+    Person(user, "User", "Trader / Analyst / Admin")
+    System_Ext(omsKafka, "Internal OMS", "Upstream trade source")
+    System_Ext(sso, "Corporate SSO", "OIDC IdP")
 
-    System(reconx, "ReconX", "Internal trade reconciliation platform. Auto-matches internal vs external trade records, surfaces breaks, tracks resolution SLAs.")
+    System_Boundary(reconxBoundary, "ReconX") {
+        Container(reactSpa, "Recon UI", "React 19 + Vite", "Single-page app. Live trade feed via SSE; trades + breaks tables; admin views.")
+        Container(api, "recon-service API", "Java 25 + Spring Boot 3", "REST API. JWT auth, RBAC, validation, exposes /actuator/prometheus.")
+        Container(reconEngine, "Reconciliation Engine", "Spring + CompletableFuture", "Async batch + streaming match logic. Writes recon_breaks.")
+        ContainerDb(postgres, "PostgreSQL 16", "Liquibase-managed", "Partitioned trades, recon_breaks, audit_log, mat. views.")
+        ContainerQueue(kafka, "Apache Kafka", "3 topics + DLQs", "trade-events, recon-results, system-alerts. DLQ per topic.")
+        Container(prom, "Prometheus", "TSDB", "Scrapes the API every 15s.")
+        Container(graf, "Grafana", "Dashboard", "Pre-provisioned dashboards.")
+    }
 
-    System_Ext(internalOMS, "Internal OMS", "Source of internal trade records (intra-day Kafka feed).")
-    System_Ext(counterpartySFTP, "Counterparty Trade Files", "EOD CSV feeds from custodian/counterparties via SFTP.")
-    System_Ext(bloombergPricing, "Bloomberg Pricing", "Reference market data for break investigation.")
-    System_Ext(emailGateway, "Corporate Email Gateway", "Sends break-resolution notifications to Ops.")
-    System_Ext(ssoIdP, "Corporate SSO (Entra ID)", "Issues JWT after OIDC login.")
-    System_Ext(grafana, "Grafana / Prometheus", "Scrapes metrics for SRE dashboards and alerts.")
-
-    Rel(traderUser, reconx, "Books trades, views breaks", "HTTPS")
-    Rel(reconAnalyst, reconx, "Resolves breaks", "HTTPS")
-    Rel(opsAdmin, reconx, "User admin, audit", "HTTPS")
-    Rel(complianceUser, reconx, "Reads audit log + reports", "HTTPS, read-only")
-
-    Rel(internalOMS, reconx, "Streams trade events", "Kafka topic: trade-events")
-    Rel(counterpartySFTP, reconx, "Drops EOD trade CSVs", "SFTP poll, 5-min interval")
-    Rel(reconx, bloombergPricing, "Fetches reference prices", "HTTPS, REST")
-    Rel(reconx, emailGateway, "Sends break notifications", "SMTP")
-    Rel(reconx, ssoIdP, "Validates user", "OIDC, HTTPS")
-    Rel(grafana, reconx, "Scrapes /actuator/prometheus", "HTTPS")
+    Rel(user, reactSpa, "Uses", "HTTPS")
+    Rel(reactSpa, api, "REST + SSE", "HTTPS / JSON")
+    Rel(reactSpa, sso, "Login (OIDC)", "HTTPS")
+    Rel(api, postgres, "Reads + writes", "JDBC")
+    Rel(api, kafka, "Publishes trade-events", "Kafka protocol")
+    Rel(reconEngine, kafka, "Consumes trade-events", "Kafka protocol")
+    Rel(reconEngine, postgres, "Writes recon_breaks", "JDBC")
+    Rel(omsKafka, kafka, "Streams trades", "Kafka MirrorMaker")
+    Rel(prom, api, "Scrapes /actuator/prometheus", "HTTPS")
+    Rel(graf, prom, "Queries", "HTTPS / PromQL")
 ```
