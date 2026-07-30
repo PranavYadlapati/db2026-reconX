@@ -39,7 +39,6 @@ public class ReconciliationEngine {
     public List<ReconResult> reconcile(List<TradeType> internal,
             List<TradeType> external,
             ReconciliationRule rule) {
-        // TODO(TICKET-ADV033): build a Map<tradeRef, TradeType> from `external`
         // (O(1) lookups beat O(n*m) nested iteration), then parallelStream
         // over `internal` and call matchOne(in, externalByRef.get(...), rule)
         // for each. Guard against null/empty inputs (TICKET-ADV047).
