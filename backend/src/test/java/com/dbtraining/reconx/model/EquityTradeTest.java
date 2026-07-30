@@ -12,23 +12,32 @@ class EquityTradeTest {
 
     @Test
     void builder_buildsWhenAllRequiredPresent() {
-        // TODO(TICKET-ADV019): build an EquityTrade via the Builder with all required fields,
-        //                     then assert tradeRef, notional (price*qty) and assetClass = EQUITY.
+        // TODO(TICKET-ADV019): build an EquityTrade via the Builder with all required
+        // fields,
+        // then assert tradeRef, notional (price*qty) and assetClass = EQUITY.
         org.junit.jupiter.api.Assertions.fail("TICKET-ADV019 not implemented yet");
     }
 
     @Test
     void builder_missingPrice_throws() {
-        // TODO(TICKET-ADV019): omit .price(...) on the Builder and assert build() throws
-        //                     NullPointerException whose message mentions "price".
+        // TODO(TICKET-ADV019): omit .price(...) on the Builder and assert build()
+        // throws
+        // NullPointerException whose message mentions "price".
         org.junit.jupiter.api.Assertions.fail("TICKET-ADV019 not implemented yet");
     }
 
     @Test
     void equality_byTradeRef() {
-        // TODO(TICKET-ADV028): two EquityTrades with the same tradeRef are equal and share hashCode;
-        //                     a third with a different tradeRef is not equal.
-        org.junit.jupiter.api.Assertions.fail("TICKET-ADV028 not implemented yet");
+        // TODO(TICKET-ADV028): two EquityTrades with the same tradeRef are equal and
+        // share hashCode;
+        // a third with a different tradeRef is not equal.
+        EquityTrade a = sampleEquity("EQU-20260603-0003");
+        EquityTrade b = sampleEquity("EQU-20260603-0003");
+        EquityTrade c = sampleEquity("EQU-20260603-0004");
+        assertThat(a).isEqualTo(b).hasSameHashCodeAs(b);
+        assertThat(a).isNotEqualTo(c);
+        // org.junit.jupiter.api.Assertions.fail("TICKET-ADV028 not implemented yet");
+        // org.junit.jupiter.api.Assertions.fail("TICKET-ADV028 not implemented yet");
     }
 
     private EquityTrade sampleEquity(String ref) {
